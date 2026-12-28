@@ -45,6 +45,8 @@ Each AI request sends up to about 300,000 characters of the project's code to An
 | Saved projects | The `data` folder | That browser's own storage |
 | AI | With your API key | Off, so visitors cannot spend your credit |
 
+The website at unfold-lake.vercel.app updates by itself after every push to `main`. Other branches get their own preview link.
+
 To put your own copy online, sign in with `npx vercel login`, then run `npx vercel --prod`. The settings are in `vercel.json`. Do not add an API key there: the website does not use one.
 
 ## Privacy and safety
