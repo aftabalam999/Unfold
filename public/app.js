@@ -20,7 +20,7 @@ function picture() {
   const blocks = ['M92 215l50-18v62l-50 18z', 'M176 160l42 15v40l-42-15z', 'M246 260l40 15v56l-40-15z', 'M314 200l44-16v60l-44 16z', 'M386 250l40-15v44l-40 15z', 'M456 160l42 15v52l-42-15z', 'M526 260l40 15v44l-40-15z', 'M34 250l30-11v44l-30 11z'];
   const stops = [[92, 372, 'First file', '#ff4d6d'], [232, 210, 'Pages', '#7a4bf0'], [372, 330, 'Server', '#f26a1b'], [506, 170, 'Database', '#07775f']];
   return s('svg', { class: 'picture', viewBox: '0 0 600 480', role: 'img', 'aria-label': 'A colourful map folding open. A dotted route runs from the first file, through pages and the server, to the database.' },
-    s('ellipse', { cx: 300, cy: 456, rx: 270, ry: 16, fill: '#141c8f', opacity: '.45' }),
+    s('ellipse', { cx: 300, cy: 456, rx: 270, ry: 16, fill: '#5b6aa8', opacity: '.22' }),
     folds.map(([d, fill]) => s('path', { d, fill })),
     blocks.map((d) => s('path', { d, fill: '#fff', opacity: '.38' })),
     roads.map((d) => s('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 7, opacity: '.55', 'stroke-linecap': 'round' })),
