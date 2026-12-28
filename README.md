@@ -2,6 +2,8 @@
 
 Paste a public GitHub link, or choose a folder on your computer, and get a guided tour of the whole codebase. It starts at the first file that runs and follows the code from there.
 
+Try it online: https://unfold-lake.vercel.app
+
 ## Start it
 
 You need [Node.js](https://nodejs.org) 22 or newer, and Git for the GitHub link option.
