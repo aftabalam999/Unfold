@@ -18,7 +18,7 @@ const { createStore } = await import('./lib/store.js');
 const PORT = Number(process.env.PORT) || 4870;
 const store = createStore(process.env.UNFOLD_DATA || join(ROOT, 'data'));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
-const PAGES = new Set(['/index.html', '/app.js', '/views.js', '/dom.js', '/map.js', '/mindmap.js', '/mindtree.js', '/folder.js', '/rules.js', '/github.js', '/intake.js', '/hosted.js', '/tar.js', ...['analyze', 'imports', 'symbols', 'catalog', 'path'].map((x) => `/engine/${x}.js`), '/style.css', '/icon.svg', '/fonts/manrope.woff2']);
+const PAGES = new Set(['/index.html', '/app.js', '/views.js', '/dom.js', '/map.js', '/icons.js', '/mindmap.js', '/mindtree.js', '/folder.js', '/rules.js', '/github.js', '/intake.js', '/hosted.js', '/tar.js', ...['analyze', 'imports', 'symbols', 'catalog', 'path'].map((x) => `/engine/${x}.js`), '/style.css', '/icon.svg', '/fonts/manrope.woff2']);
 const SAFETY = {
   'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',

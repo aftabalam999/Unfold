@@ -2,6 +2,7 @@
 import { h, s } from './dom.js';
 import { buildSteps } from './mindtree.js';
 
+const HUES = ['#2b3bea', '#c92d7e', '#ab5a00', '#07775f', '#7a4bf0', '#0a6fb0', '#d02a40', '#367c19', '#b5480d', '#5b4bd6'];
 const PAGE = 4; // boxes shown before "Show more"
 
 export function mindMap(ctx) {
@@ -41,7 +42,7 @@ export function mindMap(ctx) {
     if (node.file) box.append(h('button', { type: 'button', class: 'mind-read', 'aria-label': `Read ${node.file}`, onclick: () => ctx.openFile(node.file, node.line) }, 'Read file'));
     boxes.set(node, { box, main });
     if (from) links.push([from, box]);
-    return h('div', { class: 'mind-node' }, box, node.open && node.kids && column(node, kidsOf(node), box));
+    return h('div', { class: 'mind-node', style: node.step ? `--c:${HUES[steps.indexOf(node) % HUES.length]}` : null }, box, node.open && node.kids && column(node, kidsOf(node), box));
   }
   function column(owner, items, from) {
     const shown = owner.shown ?? PAGE;
@@ -64,7 +65,8 @@ export function mindMap(ctx) {
       const x1 = p.right - at.left, y1 = p.top - at.top + Math.min(p.height / 2, 34), x2 = q.left - at.left, y2 = q.top - at.top + Math.min(q.height / 2, 34), mid = (x1 + x2) / 2;
       // Lines from one box share a single trunk, so many of them still look like one tidy branch.
       const r = Math.min(10, Math.abs(y2 - y1) / 2), way = Math.sign(y2 - y1);
-      return s('path', { d: `M${x1} ${y1}H${mid - r}Q${mid} ${y1} ${mid} ${y1 + way * r}V${y2 - way * r}Q${mid} ${y2} ${mid + r} ${y2}H${x2}` });
+      const hue = getComputedStyle(b).getPropertyValue('--c');
+      return s('path', { style: `stroke:${hue}`, d: `M${x1} ${y1}H${mid - r}Q${mid} ${y1} ${mid} ${y1 + way * r}V${y2 - way * r}Q${mid} ${y2} ${mid + r} ${y2}H${x2}` });
     }));
   }
 
@@ -78,6 +80,7 @@ export function mindMap(ctx) {
     connect();
     const target = focus && boxes.get(focus);
     if (!target) return;
+    if (focus.open) target.box.nextElementSibling?.classList.add('fresh');
     target.main.focus({ preventScroll: true });
     // Slide sideways just far enough to show the boxes that opened, keeping the clicked box in view.
     const view = board.getBoundingClientRect(), box = target.box.getBoundingClientRect();

@@ -2,6 +2,9 @@
 import { h, api, count, baseName, markdown, HOSTED } from './dom.js';
 import { projectMap } from './map.js';
 import { mindMap } from './mindmap.js';
+import { icon } from './icons.js';
+
+export const HUES = ['#2b3bea', '#07775f', '#d02a40', '#7a4bf0', '#ab5a00', '#c92d7e', '#0a6fb0', '#367c19'];
 
 const ROLE = { screen: 'Screen', server: 'Server', data: 'Data', logic: 'Logic', test: 'Test', style: 'Style', config: 'Settings', other: 'Other' };
 export const roleTag = (role) => h('span', { class: `tag role-${role}` }, ROLE[role]);
@@ -46,7 +49,7 @@ function overview(ctx) {
   const c = a.counts;
   return [
     h('div', { class: 'slab' }, h('p', { class: 'lead' }, a.summary), a.description && h('p', {}, 'In the authors’ words: “', a.description, '”')),
-    h('dl', { class: 'figures' }, [[c.code, 'code files'], [c.lines, 'lines of code'], [c.links, 'links between files'], [c.tests, 'test files']].map(([n, l]) => h('div', {}, h('dt', {}, l), h('dd', {}, n.toLocaleString('en'))))),
+    h('dl', { class: 'figures' }, [[c.code, 'code files'], [c.lines, 'lines of code'], [c.links, 'links between files'], [c.tests, 'test files']].map(([n, l], i) => h('div', { style: `--c:${HUES[i]}` }, h('dt', {}, l), h('dd', {}, n.toLocaleString('en'))))),
     aiButton(ctx, 'Explain the whole project with AI', { task: 'overview' }),
     section('Where it starts', a.entries.length ? 'Running code always begins somewhere. In this project, it begins here.' : null,
       a.entries.length ? h('ol', { class: 'rows' }, a.entries.slice(0, 5).map((e) => h('li', {}, fileButton(ctx, e.path), h('p', {}, e.why)))) : h('p', {}, 'Unfold did not find any code it can follow in this project. The folder chapter still shows every file.')),
@@ -63,8 +66,8 @@ function builtWith(ctx) {
   const a = ctx.data;
   const langs = a.languages.filter((l) => l.percent >= 1).slice(0, 8);
   return [
-    section('Languages', 'How the lines are split between languages.', h('ul', { class: 'bars' }, langs.map((l) => h('li', {}, h('div', {}, h('strong', {}, l.name), h('span', {}, `${l.percent}%`)), h('div', { class: 'bar' }, h('i', { style: `width:${l.percent}%` })))))),
-    ...a.tech.groups.map((g) => section(g.category, null, h('ul', { class: 'cards' }, g.items.map((t) => h('li', {}, h('h3', {}, t.label), h('p', {}, t.about), t.usedIn > 0 && h('p', { class: 'fine' }, `Used in ${count(t.usedIn, 'file')}`)))))),
+    section('Languages', 'How the lines are split between languages.', h('ul', { class: 'bars' }, langs.map((l, i) => h('li', { style: `--c:${HUES[i % HUES.length]}` }, h('div', {}, h('strong', {}, l.name), h('span', {}, `${l.percent}%`)), h('div', { class: 'bar' }, h('i', { style: `width:${l.percent}%` })))))),
+    ...a.tech.groups.map((g, i) => section(g.category, null, h('ul', { class: 'cards', style: `--c:${HUES[i % HUES.length]}` }, g.items.map((t) => h('li', {}, h('span', { class: 'tile', 'aria-hidden': 'true' }, t.label.slice(0, 1).toUpperCase()), h('h3', {}, t.label), h('p', {}, t.about), t.usedIn > 0 && h('p', { class: 'fine' }, `Used in ${count(t.usedIn, 'file')}`)))))),
     a.tech.other.length > 0 && section('Other libraries', 'Listed by the project, but not in Unfold’s dictionary yet.', h('p', { class: 'names' }, a.tech.other.join(', '))),
     !a.tech.groups.length && !a.tech.other.length && section('Libraries', null, h('p', {}, 'This project does not list any outside libraries.')),
   ];
@@ -85,11 +88,11 @@ function folders(ctx) {
   const draw = (node) => h('ul', { class: 'tree' },
     [...node.dirs].map(([name, dir]) => {
       const info = a.folders[dir.path];
-      const box = h('details', {}, h('summary', {}, h('strong', {}, name + '/'), h('span', { class: 'fine' }, count(info.files, 'file')), h('span', { class: 'about' }, info.about)));
+      const box = h('details', {}, h('summary', {}, icon('folder'), h('strong', {}, name + '/'), h('span', { class: 'fine' }, count(info.files, 'file')), h('span', { class: 'about' }, info.about)));
       box.addEventListener('toggle', () => { if (box.open && box.children.length === 1) box.append(draw(dir)); });
       return h('li', {}, box);
     }),
-    node.files.map((f) => h('li', {}, h('button', { type: 'button', class: 'file', onclick: () => ctx.openFile(f.path) }, h('span', { class: 'path' }, baseName(f.path)), h('span', { class: 'about' }, f.about)))));
+    node.files.map((f) => h('li', {}, h('button', { type: 'button', class: `file role-${f.role}`, onclick: () => ctx.openFile(f.path) }, icon('file'), h('span', { class: 'path' }, baseName(f.path)), h('span', { class: 'about' }, f.about)))));
   const results = h('div');
   const tree = draw(root);
   results.append(tree);
@@ -213,13 +216,13 @@ function ask(ctx) {
 }
 
 export const CHAPTERS = [
-  { id: 'start', title: 'Start here', heading: (a) => a.name, view: overview },
-  { id: 'mind-map', title: 'Mind map', heading: () => 'The project, step by step', view: mind },
-  { id: 'built-with', title: 'Built with', heading: () => 'What it is built with', view: builtWith },
-  { id: 'folders', title: 'Folders', heading: () => 'How the folders are organised', view: folders },
-  { id: 'flow', title: 'How it works', heading: () => 'How it works, from the start', view: flow },
-  { id: 'urls', title: 'Pages and data', heading: () => 'Pages, API routes and data', view: urls },
-  { id: 'run', title: 'Run it', heading: () => 'How to run it', view: run },
-  { id: 'read', title: 'Read the code', heading: () => 'What to read first', view: reading },
-  { id: 'ask', title: 'Ask a question', heading: () => 'Ask about this code', view: ask },
+  { id: 'start', color: '#2b3bea', icon: 'flag', title: 'Start here', heading: (a) => a.name, view: overview },
+  { id: 'mind-map', color: '#7a4bf0', icon: 'mind', title: 'Mind map', heading: () => 'The project, step by step', view: mind },
+  { id: 'built-with', color: '#c92d7e', icon: 'layers', title: 'Built with', heading: () => 'What it is built with', view: builtWith },
+  { id: 'folders', color: '#ab5a00', icon: 'folder', title: 'Folders', heading: () => 'How the folders are organised', view: folders },
+  { id: 'flow', color: '#07775f', icon: 'flow', title: 'How it works', heading: () => 'How it works, from the start', view: flow },
+  { id: 'urls', color: '#0a6fb0', icon: 'page', title: 'Pages and data', heading: () => 'Pages, API routes and data', view: urls },
+  { id: 'run', color: '#d02a40', icon: 'play', title: 'Run it', heading: () => 'How to run it', view: run },
+  { id: 'read', color: '#367c19', icon: 'book', title: 'Read the code', heading: () => 'What to read first', view: reading },
+  { id: 'ask', color: '#6a45d8', icon: 'chat', title: 'Ask a question', heading: () => 'Ask about this code', view: ask },
 ];

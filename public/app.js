@@ -1,23 +1,42 @@
 // Starts the page: the home screen, moving between chapters, and the file viewer.
 import { h, s, api, getJson, count, HOSTED } from './dom.js';
 import { CHAPTERS, aiButton, roleTag } from './views.js';
+import { icon } from './icons.js';
 import { filesFromDrop, filesFromPicker, prepare } from './folder.js';
 
 const app = document.querySelector('#app');
 const viewer = document.querySelector('#viewer');
 let ctx = null; // the open project
 
-const logo = () => h('a', { class: 'logo', href: '#/' }, s('svg', { viewBox: '0 0 32 24', width: 32, height: 24, 'aria-hidden': 'true' }, s('path', { d: 'M2 5l9-4v18l-9 4z' }), s('path', { d: 'M11 1l10 4v18l-10-4z', class: 'light' }), s('path', { d: 'M21 5l9-4v18l-9 4z' })), 'Unfold');
+const logo = () => h('a', { class: 'logo', href: '#/' }, s('svg', { viewBox: '0 0 32 26', width: 34, height: 28, 'aria-hidden': 'true' }, s('path', { d: 'M2 6l9-4v18l-9 4z', fill: '#ff7a59' }), s('path', { d: 'M11 2l10 4v18l-10-4z', fill: '#ffd23f' }), s('path', { d: 'M21 6l9-4v18l-9 4z', fill: '#3ddbb0' })), 'Unfold');
 
+/** The home picture: a bright map folding open, with a route from the first file to the database. */
 function picture() {
-  const x = [0, 250, 500, 750, 1000], y = [50, 14, 50, 14, 50];
-  const stops = [[125, 122, 'You run it', 'start'], [375, 236, 'Pages', 'screen'], [625, 128, 'Server', 'server'], [875, 246, 'Database', 'data']];
-  return s('svg', { class: 'picture', viewBox: '0 0 1000 380', role: 'img', 'aria-label': 'A folded map opening out. A line runs from “You run it” through pages and the server to the database.' },
-    [0, 1, 2, 3].map((i) => s('path', { class: i % 2 ? 'fold shade' : 'fold', d: `M${x[i]} ${y[i]}L${x[i + 1]} ${y[i + 1]}V${y[i + 1] + 316}L${x[i]} ${y[i] + 316}Z` })),
-    [[40, 270, 90], [70, 300, 60], [290, 90, 110], [290, 120, 70], [545, 260, 120], [545, 290, 80], [790, 90, 100], [790, 120, 140]].map(([a, b, w]) => s('path', { class: 'ghost', d: `M${a} ${b}h${w}` })),
-    s('path', { class: 'route', d: 'M125 122C230 122 260 236 375 236S520 128 625 128S770 246 875 246' }),
-    stops.map(([a, b, label, role]) => s('g', { class: `stop role-${role}` }, s('circle', { cx: a, cy: b, r: 17 }), s('text', { x: a, y: b + 56, 'text-anchor': 'middle' }, label))));
+  const folds = [
+    ['M20 92L160 40V400L20 452Z', '#ff7a59', '#ff9275'], ['M160 40L300 92V452L160 400Z', '#ffd23f', '#ffc21a'],
+    ['M300 92L440 40V400L300 452Z', '#3ddbb0', '#5be6c1'], ['M440 40L580 92V452L440 400Z', '#58b9ff', '#3da6f5'],
+  ];
+  const roads = ['M20 190L160 138L300 190L440 138L580 190', 'M20 350L160 298L300 350L440 298L580 350', 'M78 70V430', 'M232 66V426', 'M372 66V426', 'M512 66V426'];
+  const blocks = ['M92 215l50-18v62l-50 18z', 'M176 160l42 15v40l-42-15z', 'M246 260l40 15v56l-40-15z', 'M314 200l44-16v60l-44 16z', 'M386 250l40-15v44l-40 15z', 'M456 160l42 15v52l-42-15z', 'M526 260l40 15v44l-40-15z', 'M34 250l30-11v44l-30 11z'];
+  const stops = [[92, 372, 'First file', '#ff4d6d'], [232, 210, 'Pages', '#7a4bf0'], [372, 330, 'Server', '#f26a1b'], [506, 170, 'Database', '#07775f']];
+  return s('svg', { class: 'picture', viewBox: '0 0 600 480', role: 'img', 'aria-label': 'A colourful map folding open. A dotted route runs from the first file, through pages and the server, to the database.' },
+    s('ellipse', { cx: 300, cy: 456, rx: 270, ry: 16, fill: '#141c8f', opacity: '.45' }),
+    folds.map(([d, fill]) => s('path', { d, fill })),
+    blocks.map((d) => s('path', { d, fill: '#fff', opacity: '.38' })),
+    roads.map((d) => s('path', { d, fill: 'none', stroke: '#fff', 'stroke-width': 7, opacity: '.55', 'stroke-linecap': 'round' })),
+    ['M160 40L300 92V452L160 400Z', 'M440 40L580 92V452L440 400Z'].map((d) => s('path', { d, fill: '#141c5c', opacity: '.09' })),
+    s('path', { class: 'route', d: 'M92 372C150 372 160 210 232 210S310 330 372 330S430 170 506 170' }),
+    stops.map(([x, y, label, color], i) => { const w = label.length * 10.5 + 26; return s('g', { class: 'stop', style: `animation-delay:${i * 0.18}s` },
+      s('path', { d: `M${x} ${y}c-7-13-19-20-19-33a19 19 0 0138 0c0 13-12 20-19 33z`, fill: color, stroke: '#fff', 'stroke-width': 3 }), s('circle', { cx: x, cy: y - 33, r: 7, fill: '#fff' }),
+      s('rect', { x: x - w / 2, y: y + 9, width: w, height: 32, rx: 16, fill: '#fff' }), s('text', { x, y: y + 31, 'text-anchor': 'middle' }, label)); }));
 }
+
+const FEATURES = [
+  ['mind', '#7a4bf0', 'A mind map', 'Ten numbered steps. Click one and the next boxes open.'],
+  ['folder', '#ab5a00', 'Every folder explained', 'What each folder and file is for, in plain words.'],
+  ['flow', '#07775f', 'How the code runs', 'Follow it from the first file to the last.'],
+  ['play', '#d02a40', 'How to start it', 'The commands to run and the settings to fill in.'],
+];
 
 async function home() {
   ctx = null;
@@ -47,12 +66,18 @@ async function home() {
   panel.addEventListener('dragover', (e) => { e.preventDefault(); panel.classList.add('over'); });
   panel.addEventListener('dragleave', () => panel.classList.remove('over'));
   panel.addEventListener('drop', (e) => { e.preventDefault(); panel.classList.remove('over'); if (go.disabled) return; const items = filesFromDrop(e.dataTransfer.items); send(() => items); });
-  const recent = h('div', { class: 'recent' });
-  app.replaceChildren(h('main', { class: 'home' }, h('div', { class: 'hero' }, logo(), h('h1', {}, 'Understand any codebase, from the first file to the last'), h('p', {}, 'Add a project and get a guided tour: what it does, what it is built with, how the folders fit together and how the code runs.'), panel, h('p', { class: 'fine' }, HOSTED ? 'Folders you choose are read inside your browser and never uploaded. Your projects are saved only in this browser.' : 'Your code stays on this computer unless you turn on AI and use it.')), picture(), recent));
+  const recent = h('div', { class: 'recent wrap' });
+  const privacy = HOSTED ? 'Folders you choose are read inside your browser and never uploaded. Your projects are saved only in this browser.' : 'Your code stays on this computer unless you turn on AI and use it.';
+  app.replaceChildren(h('main', { class: 'home' },
+    h('div', { class: 'hero' }, h('div', { class: 'wrap' }, logo(), h('div', { class: 'pitch' },
+      h('div', { class: 'words' }, h('h1', {}, 'Understand any codebase, from the first file to the last'), h('p', {}, 'Add a project and get a guided tour: what it does, what it is built with, how the folders fit together and how the code runs.'), panel, h('p', { class: 'fine' }, privacy)), picture()))),
+    recent,
+    h('div', { class: 'wrap' }, h('h2', {}, 'What you get'), h('ul', { class: 'features' }, FEATURES.map(([name, color, title, text]) => h('li', { style: `--c:${color}` }, h('span', { class: 'tile' }, icon(name)), h('h3', {}, title), h('p', {}, text)))))));
   const projects = await getJson('projects').catch(() => []);
   if (projects.length) {
-    recent.append(h('h2', {}, 'Your projects'), h('ul', {}, projects.map((p) => {
-      const row = h('li', {}, h('a', { href: `#/${p.id}/start` }, h('strong', {}, p.name), h('span', {}, `${p.kind}, ${count(p.files, 'file')}`)), h('span', { class: 'when' }, new Date(p.analyzedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })),
+    const colors = ['#2b3bea', '#07775f', '#d02a40', '#7a4bf0', '#ab5a00', '#c92d7e'];
+    recent.append(h('h2', {}, 'Your projects'), h('ul', {}, projects.map((p, i) => {
+      const row = h('li', { style: `--c:${colors[i % colors.length]}` }, h('span', { class: 'tile', 'aria-hidden': 'true' }, p.name.slice(0, 1).toUpperCase()), h('a', { href: `#/${p.id}/start` }, h('strong', {}, p.name), h('span', {}, `${p.kind}, ${count(p.files, 'file')}`)), h('span', { class: 'when' }, new Date(p.analyzedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })),
         h('button', { type: 'button', class: 'remove', 'aria-label': `Remove ${p.name}`, onclick: async () => {
           if (!confirm(`Remove ${p.name} from Unfold? Your original code is not touched.`)) return;
           try { await api(`projects/${p.id}`, { method: 'DELETE' }); row.remove(); } catch (e) { alert(e.message); }
@@ -97,10 +122,10 @@ async function project(id, chapterId) {
   const next = CHAPTERS[at + 1];
   document.title = `${chapter.title}: ${ctx.data.name} | Unfold`;
   const link = ctx.data.source.type === 'github' && h('a', { href: ctx.data.source.url, target: '_blank', rel: 'noreferrer' }, 'Open on GitHub');
-  const nav = h('nav', { 'aria-label': 'Chapters' }, CHAPTERS.map((c, i) => h('a', { href: `#/${id}/${c.id}`, 'aria-current': i === at ? 'page' : null }, c.title)));
+  const nav = h('nav', { 'aria-label': 'Chapters' }, CHAPTERS.map((c, i) => h('a', { href: `#/${id}/${c.id}`, 'aria-current': i === at ? 'page' : null, style: `--c:${c.color}` }, h('span', { class: 'tile' }, icon(c.icon)), c.title)));
   app.replaceChildren(h('div', { class: 'guide' },
     h('aside', {}, logo(), h('p', { class: 'project' }, h('strong', {}, ctx.data.name), link), nav),
-    h('main', {}, h('h1', { tabindex: '-1' }, chapter.heading(ctx.data)), chapter.view(ctx), next && h('a', { class: 'next', href: `#/${id}/${next.id}` }, h('span', {}, 'Next'), h('strong', {}, next.title)))));
+    h('main', { style: `--c:${chapter.color}` }, h('div', { class: 'top' }, h('span', { class: 'tile big' }, icon(chapter.icon)), h('h1', {}, chapter.heading(ctx.data))), chapter.view(ctx), next && h('a', { class: 'next', href: `#/${id}/${next.id}`, style: `--c:${next.color}` }, h('span', { class: 'tile' }, icon(next.icon)), h('span', {}, 'Next'), h('strong', {}, next.title)))));
   scrollTo(0, 0);
   nav.querySelector('[aria-current]').scrollIntoView({ block: 'nearest', inline: 'center' });
 }
@@ -109,7 +134,7 @@ async function show() {
   if (viewer.open) viewer.close();
   const [, id, chapter] = location.hash.split('/');
   try { await (id ? project(id, chapter) : home()); }
-  catch (e) { ctx = null; app.replaceChildren(h('main', { class: 'home' }, h('div', { class: 'hero' }, logo(), h('h1', {}, 'This page could not open'), h('p', {}, e.message), h('a', { href: '#/' }, 'Go to the home page')))); }
+  catch (e) { ctx = null; app.replaceChildren(h('main', { class: 'home' }, h('div', { class: 'hero' }, h('div', { class: 'wrap words' }, logo(), h('h1', {}, 'This page could not open'), h('p', {}, e.message), h('a', { href: '#/' }, 'Go to the home page'))))); }
 }
 addEventListener('hashchange', show);
 show();
