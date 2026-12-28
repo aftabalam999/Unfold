@@ -1,5 +1,5 @@
 // Works out which files use which other files, by reading import statements.
-import { posix as p } from 'node:path';
+import * as p from './path.js';
 
 const JS_EXT = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts', '.cts', '.vue', '.svelte', '.astro', '.json', '.css', '.scss'];
 const JS_LANGS = new Set(['JavaScript', 'TypeScript', 'Vue', 'Svelte', 'Astro']);

@@ -1,5 +1,5 @@
 // Turns a list of files into an explanation of the whole project. No AI is used here.
-import { posix as p } from 'node:path';
+import * as p from './path.js';
 import { LANGUAGES, CODE_LANGS, CATEGORY_ORDER, lookupLibrary, folderMeaning, fileMeaning } from './catalog.js';
 import { findSymbols } from './symbols.js';
 import { linkFiles, parseJsonc } from './imports.js';

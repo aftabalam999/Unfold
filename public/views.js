@@ -1,5 +1,5 @@
 // The chapters of the guide. Each one is a function that returns a page element.
-import { h, api, count, baseName, markdown } from './dom.js';
+import { h, api, count, baseName, markdown, HOSTED } from './dom.js';
 import { projectMap } from './map.js';
 import { mindMap } from './mindmap.js';
 
@@ -170,6 +170,12 @@ function reading(ctx) {
 }
 
 function ask(ctx) {
+  if (HOSTED) {
+    return [
+      h('p', { class: 'intro' }, 'Questions are answered by AI, which works only when you run Unfold on your own computer with your own API key. Everything else in this guide works here.'),
+      h('p', {}, h('a', { href: 'https://github.com/aftabalam999/Unfold#readme', target: '_blank', rel: 'noreferrer' }, 'See how to run Unfold on your computer')),
+    ];
+  }
   if (!ctx.ai) {
     return [
       h('p', { class: 'intro' }, 'Everything else in this guide works without AI. Add an API key to also get written explanations and ask your own questions.'),

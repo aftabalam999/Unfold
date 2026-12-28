@@ -33,22 +33,36 @@ Copy `.env.example` to `.env`, add a key from [platform.claude.com](https://plat
 
 Each AI request sends up to about 300,000 characters of the project's code to Anthropic and is charged to your account. The default model is Claude Opus 5.6, which requires 30-day data retention. Set `UNFOLD_MODEL` in `.env` to use another one.
 
+## Two ways to use it
+
+| | On your computer | On the website (Vercel) |
+| --- | --- | --- |
+| Where the code is analysed | A small server on your computer | Your browser |
+| GitHub links | Downloaded with Git | Passed through `api/repo.js`, not stored |
+| Folders you choose | Stay on your computer | Read in your browser, never uploaded |
+| Saved projects | The `data` folder | That browser's own storage |
+| AI | With your API key | Off, so visitors cannot spend your credit |
+
+To put your own copy online, sign in with `npx vercel login`, then run `npx vercel --prod`. The settings are in `vercel.json`. Do not add an API key there: the website does not use one.
+
 ## Privacy and safety
 
-- The website only answers requests from your own computer.
+- When you run it yourself, Unfold only answers requests from your own computer.
 - Code from the projects you add is never run.
 - Files that usually hold secrets (`.env`, `.pem`, `credentials.json` and similar) are listed but never opened. A password written inside an ordinary code file is not detected.
-- Projects you add are saved in the `data` folder until you press Remove.
+- Projects you add are saved until you press Remove.
 
 ## How the code is organised
 
-- `server.js`: the local web server and its API
-- `lib/source.js`: downloads a repository or accepts a folder
-- `lib/imports.js`: works out which files use which
-- `lib/analyze.js`: builds every chapter's content
-- `lib/catalog.js`: the plain-language dictionary of libraries, folders and files. Add entries here to improve explanations.
-- `lib/ai.js`: the optional AI requests
 - `public/`: the website
+- `public/engine/analyze.js`: builds every chapter's content
+- `public/engine/imports.js`: works out which files use which
+- `public/engine/catalog.js`: the plain-language dictionary of libraries, folders and files. Add entries here to improve explanations.
+- `public/hosted.js`: does the server's job inside the browser on Vercel
+- `api/repo.js`: passes GitHub downloads to the browser on Vercel
+- `server.js`: the local web server and its API
+- `lib/source.js`: downloads a repository with Git
+- `lib/ai.js`: the optional AI requests
 
 Run the tests with `npm test`.
 

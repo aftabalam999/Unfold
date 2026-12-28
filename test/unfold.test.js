@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { analyze } from '../lib/analyze.js';
-import { parseGitHubUrl, fromUpload } from '../lib/source.js';
+import { analyze } from '../public/engine/analyze.js';
+import { parseGitHubUrl } from '../public/github.js';
+import { fromUpload } from '../public/intake.js';
 import { fileStatus, isIgnoredPath } from '../public/rules.js';
 import { buildRequest } from '../lib/ai.js';
 
@@ -117,4 +118,30 @@ test('the mind map opens step by step and never loops forever', async () => {
   assert.deepEqual(start.kids()[0].kids().map((x) => x.full), ['lib/b.js']);
   assert.equal(start.kids()[0].kids()[0].kids, null);
   assert.ok(buildSteps(project({ 'notes.md': 'hi' })).length >= 2);
+});
+
+test('unpacks a repository archive in the browser format, long names included', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } = await import('node:fs');
+  const { execFileSync } = await import('node:child_process');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const { readTarGz } = await import('../public/tar.js');
+  const dir = mkdtempSync(join(tmpdir(), 'unfold-test-'));
+  try {
+    const deep = `src/${'a-long-folder-name/'.repeat(9)}ünï.js`;
+    const want = { 'a.js': 'x'.repeat(1300), 'empty.py': '', '.env': 'S=1', [deep]: 'ok()', 'node_modules/z/i.js': 'no', 'pic.png': 'zz' };
+    for (const [p, t] of Object.entries(want)) { mkdirSync(join(dir, 'r', p, '..'), { recursive: true }); writeFileSync(join(dir, 'r', p), t); }
+    const git = (...a) => execFileSync('git', ['-C', join(dir, 'r'), '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a]);
+    git('init', '-q'); git('add', '-Af'); git('commit', '-qm', 'x'); git('archive', '--format=tar.gz', '--prefix=repo-1/', '-o', join(dir, 'a.tgz'), 'HEAD');
+    const { files } = await readTarGz(new Blob([readFileSync(join(dir, 'a.tgz'))]).stream());
+    assert.deepEqual(Object.fromEntries(files.map((f) => [f.path, f.text])), { 'a.js': want['a.js'], 'empty.py': '', '.env': null, [deep]: 'ok()', 'pic.png': null });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the download function refuses other websites and bad links', async () => {
+  const { GET } = await import('../api/repo.js');
+  const ask = (url, site) => GET(new Request(`https://x.test/api/repo?url=${encodeURIComponent(url)}`, { headers: site ? { 'sec-fetch-site': site } : {} }));
+  assert.equal((await ask('a/b', 'cross-site')).status, 403);
+  assert.equal((await ask('a/b')).status, 403);
+  assert.equal((await ask('https://evil.com/a/b', 'same-origin')).status, 400);
 });

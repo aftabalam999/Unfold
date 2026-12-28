@@ -17,12 +17,16 @@ export const s = (tag, props, ...children) => build(document.createElementNS(SVG
 export const count = (n, one, many = one + 's') => `${n.toLocaleString('en')} ${n === 1 ? one : many}`;
 export const baseName = (path) => path.split('/').pop();
 
+/** On your own computer a small server does the work. On the website, the browser does it. */
+export const HOSTED = !['localhost', '127.0.0.1'].includes(location.hostname) || new URLSearchParams(location.search).has('hosted');
+
 export async function api(path, options = {}) {
   let res;
   try {
-    res = await fetch('/api/' + path, { ...options, headers: options.body ? { 'Content-Type': 'application/json' } : {} });
+    if (HOSTED) res = await (await import('./hosted.js')).handle(path, options);
+    else res = await fetch('/api/' + path, { ...options, headers: options.body ? { 'Content-Type': 'application/json' } : {} });
   } catch (error) {
-    if (error.name === 'AbortError') throw error;
+    if (HOSTED || error.name === 'AbortError') throw error;
     throw new Error('Unfold is not running. Start it again in the terminal, then retry.');
   }
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? 'Something went wrong. Try again.');

@@ -1,5 +1,5 @@
 // Starts the page: the home screen, moving between chapters, and the file viewer.
-import { h, s, api, getJson, count, baseName } from './dom.js';
+import { h, s, api, getJson, count, HOSTED } from './dom.js';
 import { CHAPTERS, aiButton, roleTag } from './views.js';
 import { filesFromDrop, filesFromPicker, prepare } from './folder.js';
 
@@ -48,7 +48,7 @@ async function home() {
   panel.addEventListener('dragleave', () => panel.classList.remove('over'));
   panel.addEventListener('drop', (e) => { e.preventDefault(); panel.classList.remove('over'); if (go.disabled) return; const items = filesFromDrop(e.dataTransfer.items); send(() => items); });
   const recent = h('div', { class: 'recent' });
-  app.replaceChildren(h('main', { class: 'home' }, h('div', { class: 'hero' }, logo(), h('h1', {}, 'Understand any codebase, from the first file to the last'), h('p', {}, 'Add a project and get a guided tour: what it does, what it is built with, how the folders fit together and how the code runs.'), panel, h('p', { class: 'fine' }, 'Your code stays on this computer unless you turn on AI and use it.')), picture(), recent));
+  app.replaceChildren(h('main', { class: 'home' }, h('div', { class: 'hero' }, logo(), h('h1', {}, 'Understand any codebase, from the first file to the last'), h('p', {}, 'Add a project and get a guided tour: what it does, what it is built with, how the folders fit together and how the code runs.'), panel, h('p', { class: 'fine' }, HOSTED ? 'Folders you choose are read inside your browser and never uploaded. Your projects are saved only in this browser.' : 'Your code stays on this computer unless you turn on AI and use it.')), picture(), recent));
   const projects = await getJson('projects').catch(() => []);
   if (projects.length) {
     recent.append(h('h2', {}, 'Your projects'), h('ul', {}, projects.map((p) => {
