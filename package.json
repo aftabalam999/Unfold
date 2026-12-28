@@ -1,0 +1,19 @@
+{
+  "name": "unfold",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Paste a repo link or choose a folder, and get a guided explanation of the whole codebase.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
+  }
+}
